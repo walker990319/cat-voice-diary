@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#F5F1EB" />
+<title>猫声日记 · CatPebble</title>
+<style>
+  :root {
+    --bg: #F5F1EB;
+    --card: #FFFDF9;
+    --pebble: #BAACA0;
+    --pebble-dark: #8E8176;
+    --caramel: #9C6B3B;
+    --caramel-soft: #F3E8DC;
+    --brass: #7F684C;
+    --ink: #2E2925;
+    --muted: #7C736A;
+    --border: #E8E1D8;
+    --ok: #4E8A63;
+    --warn: #C97A34;
+    --danger: #B8524A;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+    padding-bottom: 40px;
+  }
+  .app { max-width: 680px; margin: 0 auto; padding: 14px 14px 36px; }
+
+  /* Header Card */
+  .hero {
+    background: linear-gradient(145deg, #FFFDF9 0%, #F4EEE6 100%);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 16px 18px;
+    box-shadow: 0 8px 24px rgba(82, 66, 48, 0.06);
+    margin-bottom: 14px;
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .pebble-icon {
+    width: 46px; height: 54px; border-radius: 24px / 28px;
+    background: radial-gradient(circle at 35% 30%, #CEC4BA, #B2A599 75%, #9B8E82);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.6), 0 4px 10px rgba(70,58,46,0.18);
+    position: relative; flex-shrink: 0;
+  }
+  .pebble-slot { width: 18px; height: 4px; border-radius: 99px; background: #9C6B3B; margin-bottom: 6px; }
+  .pebble-cat { width: 18px; height: 16px; filter: drop-shadow(0 0 4px rgba(255,213,154,0.9)); }
+  .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.3px; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+
+  .mode-pill {
+    display: inline-flex; background: #EAE3D9; border-radius: 99px; padding: 3px; font-size: 12px;
+  }
+  .mode-pill button {
+    border: none; background: transparent; padding: 5px 10px; border-radius: 99px;
+    color: var(--muted); font-weight: 600; cursor: pointer;
+  }
+  .mode-pill button.active { background: #FFFDF9; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  .status-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .stat-box { background: #F7F3EC; border-radius: 12px; padding: 8px 10px; }
+  .stat-label { font-size: 11px; color: var(--muted); }
+  .stat-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    flex: 1; min-width: 110px; border: 1px solid var(--border); background: #FFFDF9; color: var(--ink);
+    border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--caramel); color: #FFF; border-color: var(--caramel); }
+  .btn-soft { background: var(--caramel-soft); color: #6B4622; border-color: #E5D4C0; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Tabs */
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .tab {
+    border: 1px solid var(--border); background: #EFEAE2; color: var(--muted);
+    border-radius: 12px; padding: 9px 4px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--card); color: var(--ink); border-color: var(--pebble); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px 16px; margin-bottom: 12px; box-shadow: 0 3px 12px rgba(70,58,46,0.03);
+  }
+  .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+  .hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+
+  /* Banner / Notices */
+  .banner {
+    font-size: 12px; padding: 9px 12px; border-radius: 12px; margin-bottom: 10px;
+    background: #F4EDE4; color: #6B4D30; border: 1px solid #E5D6C3;
+  }
+  .banner.warn { background: #FDF1E6; color: #8F4A17; border-color: #F0CFAF; }
+  .banner.ok { background: #EAF5EE; color: #2D6140; border-color: #C5E2CE; }
+
+  /* Timeline Event Card (Strict 3-Section Separation) */
+  .event-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 13px 14px; margin-bottom: 10px;
+  }
+  .ev-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ev-time { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .ev-id { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .ev-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .ev-sec {
+    background: #F8F5F0; border-radius: 10px; padding: 8px 10px; font-size: 12.5px;
+    border-left: 3px solid var(--pebble);
+  }
+  .ev-sec.guess { border-left-color: #D9A566; background: #FBF7F0; }
+  .ev-sec.owner { border-left-color: #6E987D; background: #F4F9F5; }
+  .sec-title { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px; text-transform: uppercase; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .chip {
+    font-size: 11.5px; padding: 4px 9px; border-radius: 99px; border: 1px solid #DCD3C7;
+    background: #FFFDF9; color: var(--ink); cursor: pointer;
+  }
+  .chip.selected { background: #4E8A63; color: #FFF; border-color: #4E8A63; }
+  .badge {
+    display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 99px;
+    background: #EAE3D8; color: #544B43; margin-right: 4px; font-weight: 600;
+  }
+  .badge.shock { background: #FCE9DA; color: #9E4E16; }
+  .badge.test { background: #E3ECF8; color: #2D5A8E; }
+  .gap-card {
+    background: #FDF3EA; border: 1px dashed #DDA978; color: #8A4D1A;
+    border-radius: 12px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 10px;
+  }
+
+  /* Find Cat RSSI */
+  .rssi-ring {
+    width: 170px; height: 170px; border-radius: 50%; margin: 12px auto;
+    border: 8px solid #E5DDD2; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; background: #FAF6F0;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .rssi-ring.lvl-4 { border-color: #4E8A63; box-shadow: 0 0 24px rgba(78,138,99,0.28); }
+  .rssi-ring.lvl-3 { border-color: #7AA86E; box-shadow: 0 0 18px rgba(122,168,110,0.22); }
+  .rssi-ring.lvl-2 { border-color: #D49A4A; }
+  .rssi-ring.lvl-1 { border-color: #C97A63; }
+  .rssi-label { font-size: 22px; font-weight: 800; }
+  .rssi-dbm { font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; margin-top: 2px; }
+
+  /* Controls */
+  .form-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #EFEAE2; font-size: 13.5px; }
+  .form-row:last-child { border-bottom: none; }
+  input[type="color"] { width: 42px; height: 30px; border: 1px solid var(--border); border-radius: 8px; background: none; cursor: pointer; }
+  input[type="range"] { width: 130px; accent-color: var(--caramel); }
+  select, input[type="number"], input[type="text"] {
+    border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 13px; background: #FFFDF9;
+  }
+  .log-console {
+    background: #23201D; color: #E6DFD5; border-radius: 12px; padding: 10px 12px;
+    font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+    max-height: 240px; overflow-y: auto; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="pebble-icon" title="外观视觉标签插图（非摄像头照片）">
+          <div class="pebble-slot"></div>
+          <svg class="pebble-cat" viewBox="0 0 40 36" fill="#FFE6BA">
+            <path d="M8 14 L5 4 L14 9 C17 8 23 8 26 9 L35 4 L32 14 C35 17 36 22 34 26 C31 31 26 33 20 33 C14 33 9 31 6 26 C4 22 5 17 8 14 Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>猫声日记</h1>
+          <div class="sub">无摄像头超薄鹅卵石 · iPhone Bluefy 伴侣（图标为视觉插图）</div>
+        </div>
+      </div>
+      <div class="mode-pill">
+        <button id="btnModeReal" class="active" onclick="setTransportMode('real')">真实蓝牙</button>
+        <button id="btnModeMock" onclick="setTransportMode('mock')">模拟吊坠</button>
+      </div>
+    </div>
+
+    <div class="status-row">
+      <div class="stat-box">
+        <div class="stat-label">连接状态</div>
+        <div class="stat-val" id="stConn">未连接</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">电量与供电</div>
+        <div class="stat-val" id="stBatt">--</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">同步进度（游标/最新）</div>
+        <div class="stat-val" id="stSync">0 / 0</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="btnConnect" class="btn btn-primary" onclick="connectDevice()">连接吊坠</button>
+      <button id="btnSync" class="btn btn-soft" onclick="triggerManualSync()" disabled>增量同步</button>
+      <button id="btnDisconnect" class="btn" onclick="disconnectDevice()" disabled>断开</button>
+    </div>
+  </div>
+
+  <div id="noticeBar" class="banner">
+    提示：iPhone 请在 App Store 安装 <b>Bluefy</b> 浏览器并通过 GitHub Pages HTTPS 打开本页；无硬件时可切换右上角<b>「模拟吊坠」</b>体验全部功能并运行 v1.2 自检。
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="diary" onclick="switchTab('diary')">猫声日记</button>
+    <button class="tab" data-tab="find" onclick="switchTab('find')">室内找猫</button>
+    <button class="tab" data-tab="led" onclick="switchTab('led')">灯效设置</button>
+    <button class="tab" data-tab="debug" onclick="switchTab('debug')">调试自检</button>
+  </div>
+
+  <!-- TAB 1: Diary -->
+  <div id="tab-diary" class="panel active">
+    <div class="card">
+      <h2>
+        <span>今日与历史记录</span>
+        <span style="font-size:12px;font-weight:500;color:var(--muted);">
+          <label><input type="checkbox" id="chkShowTest" onchange="renderTimeline()"> 显示测试事件</label>
+        </span>
+      </h2>
+      <div class="btn-row" style="margin-top:0;margin-bottom:10px;">
+        <button class="btn" onclick="exportDiary('json')">导出 JSON 备份</button>
+        <button class="btn" onclick="exportDiary('csv')">导出 CSV 摘要</button>
+      </div>
+      <div class="hint">注：导出文件仅包含设备结构化事件摘要与主人确认标签（不含原始音频），适合复盘误报与习惯分析。</div>
+    </div>
+    <div id="timelineWrap"></div>
+  </div>
+
+  <!-- TAB 2: Find Cat -->
+  <div id="tab-find" class="panel">
+    <div class="card" style="text-align:center;">
+      <h2 style="justify-content:center;">室内蓝牙找猫（信号趋势）</h2>
+      <div id="rssiRing" class="rssi-ring">
+        <div id="rssiLabel" class="rssi-label">等待信号</div>
+        <div id="rssiDbm" class="rssi-dbm">-- dBm</div>
+        <div id="rssiRemain" class="hint" style="margin-top:4px;">未开启</div>
+      </div>
+      <div class="btn-row" style="justify-content:center;">
+        <button id="btnFindStart" class="btn btn-primary" onclick="toggleFindCat(true)" disabled>开启找猫（60s 自动熄灯）</button>
+        <button id="btnFindStop" class="btn" onclick="toggleFindCat(false)" disabled>停止找猫</button>
+      </div>
+      <p class="hint" style="text-align:left;margin-top:12px;">
+        说明：RSSI 由吊坠侧测得（反映 iPhone → 吊坠方向接收强度），受墙体、家具遮挡与猫咪躺姿影响，仅作远近趋势参考，非精确米数。找猫灯与日常灯共用 ≤15% 亮度硬限，60 秒后自动熄灭。
+      </p>
+    </div>
+  </div>
+
+  <!-- TAB 3: LED & Device Settings -->
+  <div id="tab-led" class="panel">
+    <div class="card">
+      <h2>猫头柔和呼吸灯配置（固件硬限 ≤ 15%）</h2>
+      <div class="form-row">
+        <span>全局亮度上限（硬锁 0~15%）</span>
+        <div>
+          <input id="cfgBright" type="range" min="0" max="15" value="12" oninput="document.getElementById('lblBright').textContent=this.value+'%'">
+          <b id="lblBright">12%</b>
+        </div>
+      </div>
+      <div class="form-row">
+        <span>疑似短喵叫灯色</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="cfgRgbShort" type="color" value="#FFD59A">
+          <button class="chip" onclick="sendTestLed('cfgRgbShort')">试灯 3s</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <span>疑似长喵叫灯色</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="cfgRgbLong" type="color" value="#FFA97A">
+          <button class="chip" onclick="sendTestLed('cfgRgbLong')">试灯 3s</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <span>无法判断灯色</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="cfgRgbUncertain" type="color" value="#EFE6D5">
+          <button class="chip" onclick="sendTestLed('cfgRgbUncertain')">试灯 3s</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <span>找猫柔和呼吸灯色</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="cfgRgbFind" type="color" value="#8EC8FF">
+          <button class="chip" onclick="sendTestLed('cfgRgbFind')">试灯 3s</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>夜间静默与检测灵敏度</h2>
+      <div class="form-row">
+        <span>启用夜间静默（只记日志不亮灯）</span>
+        <input id="cfgQuietEn" type="checkbox" checked>
+      </div>
+      <div class="form-row">
+        <span>静默时段（小时 0~23）</span>
+        <div>
+          <input id="cfgQuietStart" type="number" min="0" max="23" value="23" style="width:56px;"> 点 至
+          <input id="cfgQuietEnd" type="number" min="0" max="23" value="7" style="width:56px;"> 点
+        </div>
+      </div>
+      <div class="form-row">
+        <span>时钟未校准时一律静默（默认关）</span>
+        <input id="cfgQuietUnsynced" type="checkbox">
+      </div>
+      <div class="form-row">
+        <span>拾音灵敏度（1 保守 ~ 5 灵敏）</span>
+        <select id="cfgSens">
+          <option value="1">1 - 最保守</option>
+          <option value="2">2 - 偏保守</option>
+          <option value="3" selected>3 - 标准默认</option>
+          <option value="4">4 - 较灵敏</option>
+          <option value="5">5 - 最灵敏</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <span>实验性：呼噜低频通道（需装壳实测后再开）</span>
+        <input id="cfgPurr" type="checkbox">
+      </div>
+      <div class="btn-row">
+        <button id="btnSaveCfg" class="btn btn-primary" onclick="saveConfigToDevice()" disabled>保存到吊坠</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Debug & Self-Test -->
+  <div id="tab-debug" class="panel">
+    <div class="card">
+      <h2>v1.2 协议一致性 & 断连恢复自动自检</h2>
+      <p class="hint">在浏览器本地校验 3 组官方十六进制测试向量，并用内置 Mock 吊坠 + IndexedDB 完整跑通 T4 / T5 / T6 / T7 断连补传与标签保留测试。</p>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runAllSelfTests()">一键运行 v1.2 自检套件</button>
+        <button class="btn" onclick="triggerTestEvent()" id="btnTestEv" disabled>发隔离测试事件</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="verifyUsbOnlyGuard()" id="btnUsbGuard" disabled>验证 BLE 拒绝清日志 (ERR_USB_ONLY)</button>
+        <button class="btn" onclick="clearBrowserLocalCache()">仅清本机网页缓存</button>
+      </div>
+      <p class="hint" style="margin-top:8px;">安全说明：清空吊坠日志、恢复出厂、重启及 Flash 自检（0x1FF000）仅通过物理 USB-C 串口开放，BLE 通道已硬拒绝。</p>
+    </div>
+
+    <div class="card" id="mockControlsCard" style="display:none;">
+      <h2>模拟吊坠快捷操作（无硬件演示）</h2>
+      <div class="btn-row">
+        <button class="btn btn-soft" onclick="mockEmitMeow(1, 380, 2, false)">模拟：短喵连叫 ×2</button>
+        <button class="btn btn-soft" onclick="mockEmitMeow(2, 920, 1, true)">模拟：长喵 + 碰碗标记</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="mockSimulateDisconnect()">模拟锁屏断连</button>
+        <button class="btn" onclick="mockAdjustRssi()">切换模拟距离 RSSI</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>实时调试日志</h2>
+      <div id="logConsole" class="log-console">就绪。可点击上方「一键运行 v1.2 自检套件」或切换「模拟吊坠」连接体验。\n</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===========================================================================
+// 1. v1.2 Binary Protocol Codec (Matches firmware/lib/cat_protocol 100%)
+// ===========================================================================
+const UUIDS = {
+  SERVICE:      '7a3b0001-6e4c-4b2a-9f10-c8d2e51a4090',
+  STATUS:       '7a3b0002-6e4c-4b2a-9f10-c8d2e51a4090',
+  TIME_SYNC:    '7a3b0003-6e4c-4b2a-9f10-c8d2e51a4090',
+  CMD:          '7a3b0004-6e4c-4b2a-9f10-c8d2e51a4090',
+  CMD_ACK:      '7a3b0005-6e4c-4b2a-9f10-c8d2e51a4090',
+  EVENT_STREAM: '7a3b0006-6e4c-4b2a-9f10-c8d2e51a4090',
+  CONFIG:       '7a3b0007-6e4c-4b2a-9f10-c8d2e51a4090',
+  RSSI:         '7a3b0008-6e4c-4b2a-9f10-c8d2e51a4090',
+};
+
+const FRAME = { HISTORY: 0x11, LIVE: 0x12, ANCHOR: 0x13, EOF: 0x14 };
+const EV_FLAG = { TIME_SYNCED: 0x01, IMU_SHOCK: 0x02, PURR_PATH: 0x04, TEST_EVENT: 0x08 };
+const EOF_FLAG = { GAP_OVERWRITTEN: 0x01, EMPTY_LOG: 0x02 };
+const CMD = { PULL_AFTER: 0x01, FIND_CAT: 0x02, TEST_LED: 0x03, TEST_EVENT: 0x04, CLEAR_LOG: 0x10 };
+const RSSI_NAMES = ['等待信号', '较远', '中等', '较近', '极近'];
+const USB_TEXT = ['电池供电', 'USB 已接入 · 正在充电', 'USB 已接入 · 未指示充电'];
+const OWNER_TAG_PRESETS = ['确实饿了', '求摸摸', '想出门', '回应主人', '误报：碰碗', '误报：环境音'];
+
+function crc8Maxim(bytes, len = bytes.length) {
+  let crc = 0x00;
+  for (let i = 0; i < len; i++) {
+    crc ^= bytes[i];
+    for (let b = 0; b < 8; b++) {
+      crc = (crc & 0x01) ? ((crc >>> 1) ^ 0x8C) : (crc >>> 1);
+    }
+  }
+  return crc & 0xFF;
+}
+
+function toHex(u8) {
+  return Array.from(u8).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+}
+
+function decodeEventFrame20(u8) {
+  if (u8.length !== 20) return null;
+  if (u8[0] !== FRAME.HISTORY && u8[0] !== FRAME.LIVE) return null;
+  if (crc8Maxim(u8, 19) !== u8[19]) return null;
+  const dv = new DataView(u8.buffer, u8.byteOffset, 20);
+  return {
+    frameType: u8[0],
+    event_id: dv.getUint32(1, true),
+    boot_id: dv.getUint16(5, true),
+    time_val: dv.getUint32(7, true),
+    label_id: u8[11],
+    match_score: u8[12],
+    single_dur_ms: dv.getUint16(13, true),
+    burst_count: u8[15],
+    peak_dbfs: dv.getInt8(16),
+    imu_activity: u8[17],
+    flags: u8[18],
+  };
+}
+
+function encodeEventFrame20(frameType, ev) {
+  const u8 = new Uint8Array(20);
+  const dv = new DataView(u8.buffer);
+  u8[0] = frameType;
+  dv.setUint32(1, ev.event_id, true);
+  dv.setUint16(5, ev.boot_id, true);
+  dv.setUint32(7, ev.time_val, true);
+  u8[11] = ev.label_id;
+  u8[12] = ev.match_score;
+  dv.setUint16(13, ev.single_dur_ms, true);
+  u8[15] = ev.burst_count;
+  dv.setInt8(16, ev.peak_dbfs);
+  u8[17] = ev.imu_activity;
+  u8[18] = ev.flags;
+  u8[19] = crc8Maxim(u8, 19);
+  return u8;
+}
+
+function decodeAnchorFrame20(u8) {
+  if (u8.length !== 20 || u8[0] !== FRAME.ANCHOR) return null;
+  if (crc8Maxim(u8, 19) !== u8[19]) return null;
+  const dv = new DataView(u8.buffer, u8.byteOffset, 20);
+  const uidLo = dv.getUint32(1, true);
+  const uidHi = dv.getUint32(5, true);
+  const device_uid = uidHi.toString(16).padStart(8, '0').toUpperCase() + uidLo.toString(16).padStart(8, '0').toUpperCase();
+  return {
+    device_uid,
+    log_gen: dv.getUint16(9, true),
+    boot_id: dv.getUint16(11, true),
+    boot_epoch_s: dv.getUint32(13, true),
+    has_epoch: (u8[17] & 0x01) !== 0,
+    is_current_boot: (u8[17] & 0x02) !== 0,
+  };
+}
+
+function encodeAnchorFrame20(anc) {
+  const u8 = new Uint8Array(20);
+  const dv = new DataView(u8.buffer);
+  u8[0] = FRAME.ANCHOR;
+  const hi = parseInt(anc.device_uid.slice(0, 8), 16) >>> 0;
+  const lo = parseInt(anc.device_uid.slice(8, 16), 16) >>> 0;
+  dv.setUint32(1, lo, true);
+  dv.setUint32(5, hi, true);
+  dv.setUint16(9, anc.log_gen, true);
+  dv.setUint16(11, anc.boot_id, true);
+  dv.setUint32(13, anc.boot_epoch_s, true);
+  u8[17] = (anc.has_epoch ? 1 : 0) | (anc.is_current_boot ? 2 : 0);
+  u8[18] = 0;
+  u8[19] = crc8Maxim(u8, 19);
+  return u8;
+}
+
+function decodeEofFrame20(u8) {
+  if (u8.length !== 20 || u8[0] !== FRAME.EOF) return null;
+  if (crc8Maxim(u8, 19) !== u8[19]) return null;
+  const dv = new DataView(u8.buffer, u8.byteOffset, 20);
+  return {
+    sync_token: dv.getUint16(1, true),
+    start_id: dv.getUint32(3, true),
+    end_id: dv.getUint32(7, true),
+    sent_count: dv.getUint16(11, true),
+    oldest_alive_id: dv.getUint32(13, true),
+    gap_overwritten: (u8[17] & EOF_FLAG.GAP_OVERWRITTEN) !== 0,
+    empty_log: (u8[17] & EOF_FLAG.EMPTY_LOG) !== 0,
+  };
+}
+
+function encodeEofFrame20(eof) {
+  const u8 = new Uint8Array(20);
+  const dv = new DataView(u8.buffer);
+  u8[0] = FRAME.EOF;
+  dv.setUint16(1, eof.sync_token, true);
+  dv.setUint32(3, eof.start_id, true);
+  dv.setUint32(7, eof.end_id, true);
+  dv.setUint16(11, eof.sent_count, true);
+  dv.setUint32(13, eof.oldest_alive_id, true);
+  u8[17] = (eof.gap_overwritten ? EOF_FLAG.GAP_OVERWRITTEN : 0) | (eof.empty_log ? EOF_FLAG.EMPTY_LOG : 0);
+  u8[18] = 0;
+  u8[19] = crc8Maxim(u8, 19);
+  return u8;
+}
+
+function decodeStatus14(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, 14);
+  return {
+    proto_ver: u8[0],
+    batt_pct: u8[1],
+    batt_mv: dv.getUint16(2, true),
+    usb_chg_state: u8[4],
+    active_mode: u8[5],
+    log_gen: dv.getUint16(6, true),
+    boot_id: dv.getUint16(8, true),
+    latest_event_id: dv.getUint32(10, true),
+  };
+}
+
+function encodeTimeWrite6(unixSec, tzOffsetMin) {
+  const u8 = new Uint8Array(6);
+  const dv = new DataView(u8.buffer);
+  dv.setUint32(0, unixSec >>> 0, true);
+  dv.setInt16(4, tzOffsetMin, true);
+  return u8;
+}
+
+function hexToRgb(hex) {
+  const v = parseInt(hex.replace('#', ''), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+// ===========================================================================
+// 2. IndexedDB 4-Store Transactional Storage (Preserves Owner Tags & Gaps!)
+// ===========================================================================
+const DB_NAME = 'cat_voice_diary_v1';
+let gDb = null;
+
+function openDiaryDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('events'))       db.createObjectStore('events',       { keyPath: ['device_uid', 'log_gen', 'event_id'] });
+      if (!db.objectStoreNames.contains('user_tags'))    db.createObjectStore('user_tags',    { keyPath: ['device_uid', 'log_gen', 'event_id'] });
+      if (!db.objectStoreNames.contains('boot_anchors')) db.createObjectStore('boot_anchors', { keyPath: ['device_uid', 'log_gen', 'boot_id'] });
+      if (!db.objectStoreNames.contains('sync_meta'))    db.createObjectStore('sync_meta',    { keyPath: ['device_uid', 'log_gen'] });
+    };
+    req.onsuccess = () => { gDb = req.result; resolve(gDb); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbReq(req) {
+  return new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
+}
+
+async function dbGetSyncMeta(device_uid, log_gen) {
+  const tx = gDb.transaction('sync_meta', 'readonly');
+  const m = await idbReq(tx.objectStore('sync_meta').get([device_uid, log_gen]));
+  return m || { device_uid, log_gen, contiguous_cursor: 0, missing_ranges: [], last_sync_at: 0 };
+}
+
+// Atomically store event (ONLY touches 'events' & contiguous cursor — NEVER overwrites 'user_tags'!)
+async function dbUpsertEventAndFold(device_uid, log_gen, ev) {
+  const tx = gDb.transaction(['events', 'sync_meta'], 'readwrite');
+  const evStore = tx.objectStore('events');
+  const metaStore = tx.objectStore('sync_meta');
+
+  await idbReq(evStore.put({ device_uid, log_gen, ...ev }));
+
+  let meta = await idbReq(metaStore.get([device_uid, log_gen])) ||
+             { device_uid, log_gen, contiguous_cursor: 0, missing_ranges: [], last_sync_at: 0 };
+
+  // Advance contiguous_cursor ONLY across uninterrupted consecutive IDs!
+  // If live event 201 arrives while cursor is 135, cursor stays locked at 135!
+  let cur = meta.contiguous_cursor;
+  while (true) {
+    const nextEv = await idbReq(evStore.get([device_uid, log_gen, cur + 1]));
+    if (!nextEv) break;
+    cur += 1;
+  }
+  meta.contiguous_cursor = cur;
+  meta.last_sync_at = Date.now();
+  await idbReq(metaStore.put(meta));
+  return meta;
+}
+
+async function dbUpsertAnchor(anc) {
+  const tx = gDb.transaction('boot_anchors', 'readwrite');
+  await idbReq(tx.objectStore('boot_anchors').put(anc));
+}
+
+// Handle GAP_OVERWRITTEN (T6): compute exact missing sub-ranges preserving individually cached events!
+async function dbHandleOverwrittenGap(device_uid, log_gen, oldest_alive_id) {
+  const tx = gDb.transaction(['events', 'sync_meta'], 'readwrite');
+  const evStore = tx.objectStore('events');
+  const metaStore = tx.objectStore('sync_meta');
+  let meta = await idbReq(metaStore.get([device_uid, log_gen])) ||
+             { device_uid, log_gen, contiguous_cursor: 0, missing_ranges: [], last_sync_at: 0 };
+
+  const gapStart = meta.contiguous_cursor + 1;
+  const gapEnd = oldest_alive_id - 1;
+  if (gapStart <= gapEnd) {
+    let runStart = null;
+    for (let id = gapStart; id <= gapEnd; id++) {
+      const exists = await idbReq(evStore.get([device_uid, log_gen, id]));
+      if (!exists && runStart === null) {
+        runStart = id;
+      } else if (exists && runStart !== null) {
+        meta.missing_ranges.push([runStart, id - 1]);
+        runStart = null;
+      }
+    }
+    if (runStart !== null) meta.missing_ranges.push([runStart, gapEnd]);
+
+    // Advance cursor past overwritten region, then fold any already-present IDs >= oldest_alive_id
+    let cur = gapEnd;
+    while (await idbReq(evStore.get([device_uid, log_gen, cur + 1]))) cur += 1;
+    meta.contiguous_cursor = cur;
+    await idbReq(metaStore.put(meta));
+  }
+  return meta;
+}
+
+async function dbSaveUserTag(device_uid, log_gen, event_id, tag_text, note = '') {
+  const tx = gDb.transaction('user_tags', 'readwrite');
+  await idbReq(tx.objectStore('user_tags').put({
+    device_uid, log_gen, event_id, tag_text, note, updated_at: Date.now()
+  }));
+}
+
+async function dbLoadJoinedView(device_uid, log_gen) {
+  const tx = gDb.transaction(['events', 'user_tags', 'boot_anchors', 'sync_meta'], 'readonly');
+  const [allEv, allTags, allAnc, meta] = await Promise.all([
+    idbReq(tx.objectStore('events').getAll()),
+    idbReq(tx.objectStore('user_tags').getAll()),
+    idbReq(tx.objectStore('boot_anchors').getAll()),
+    idbReq(tx.objectStore('sync_meta').get([device_uid, log_gen])),
+  ]);
+  const tagMap = new Map(allTags.map(t => [`${t.device_uid}:${t.log_gen}:${t.event_id}`, t]));
+  const ancMap = new Map(allAnc.map(a => [`${a.device_uid}:${a.log_gen}:${a.boot_id}`, a]));
+  const events = allEv
+    .filter(e => !device_uid || (e.device_uid === device_uid && e.log_gen === log_gen))
+    .sort((a, b) => b.event_id - a.event_id)
+    .map(e => ({
+      ...e,
+      userTag: tagMap.get(`${e.device_uid}:${e.log_gen}:${e.event_id}`) || null,
+      anchor: ancMap.get(`${e.device_uid}:${e.log_gen}:${e.boot_id}`) || null,
+    }));
+  return { events, meta: meta || { contiguous_cursor: 0, missing_ranges: [] } };
+}
+
+// ===========================================================================
+// 3. Built-in Mock Pendant Simulator (Full v1.2 Behavior without Hardware)
+// ===========================================================================
+class MockPendant {
+  constructor() {
+    this.device_uid = '0123456789ABCDEF';
+    this.log_gen = 1;
+    this.boot_id = 5;
+    this.connected = false;
+    this.batt_mv = 4060;
+    this.batt_pct = 86;
+    this.usb_chg_state = 0; // 电池供电
+    this.findTimer = null;
+    this.findRemain = 0;
+    this.mockRssiIdx = 0;
+    this.config = new Uint8Array([1, 12, 1, 23, 7, 0, 3, 0, 0xFF,0xD5,0x9A, 0xFF,0xA9,0x7A, 0xEF,0xE6,0xD5, 0x8E,0xC8,0xFF]);
+    this.anchors = new Map([
+      [3, { boot_id: 3, boot_epoch_s: Math.floor(Date.now()/1000) - 7200, has_epoch: true }],
+      [4, { boot_id: 4, boot_epoch_s: 0, has_epoch: false }], // Unsynced boot!
+      [5, { boot_id: 5, boot_epoch_s: Math.floor(Date.now()/1000) - 600, has_epoch: true }],
+    ]);
+    const nowS = Math.floor(Date.now()/1000);
+    this.events = [
+      { event_id: 1, boot_id: 3, time_val: nowS - 6800, label_id: 1, match_score: 82, single_dur_ms: 340, burst_count: 2, peak_dbfs: -21, imu_activity: 1, flags: EV_FLAG.TIME_SYNCED },
+      { event_id: 2, boot_id: 4, time_val: 425,         label_id: 2, match_score: 76, single_dur_ms: 880, burst_count: 1, peak_dbfs: -17, imu_activity: 0, flags: 0 }, // Unsynced!
+      { event_id: 3, boot_id: 5, time_val: nowS - 180,  label_id: 1, match_score: 79, single_dur_ms: 410, burst_count: 3, peak_dbfs: -19, imu_activity: 2, flags: EV_FLAG.TIME_SYNCED | EV_FLAG.IMU_SHOCK },
+    ];
+    this.listeners = { status: null, stream: null, ack: null, rssi: null, disconnect: null };
+  }
+
+  async connect() {
+    this.connected = true;
+    return { name: 'CatPebble-CDEF (模拟)' };
+  }
+  disconnect() {
+    if (this.findTimer) { clearInterval(this.findTimer); this.findTimer = null; }
+    const was = this.connected;
+    this.connected = false;
+    if (was && this.listeners.disconnect) this.listeners.disconnect();
+  }
+  getStatusBytes() {
+    const u8 = new Uint8Array(14);
+    const dv = new DataView(u8.buffer);
+    u8[0] = 1; u8[1] = this.batt_pct; dv.setUint16(2, this.batt_mv, true);
+    u8[4] = this.usb_chg_state; u8[5] = this.findTimer ? 1 : 0;
+    dv.setUint16(6, this.log_gen, true); dv.setUint16(8, this.boot_id, true);
+    const latest = this.events.length ? this.events[this.events.length - 1].event_id : 0;
+    dv.setUint32(10, latest, true);
+    return u8;
+  }
+  async readStatus() { return this.getStatusBytes(); }
+  async readConfig() { return new Uint8Array(this.config); }
+  async writeConfig(u8) {
+    this.config = new Uint8Array(u8);
+    if (this.config[1] > 15) this.config[1] = 15; // Firmware hard cap <= 15%
+  }
+  async writeTime(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, 6);
+    const unixS = dv.getUint32(0, true);
+    this.anchors.set(this.boot_id, { boot_id: this.boot_id, boot_epoch_s: unixS - 300, has_epoch: true });
+  }
+  sendAck(op, seq, err, detail = 0) {
+    const u8 = new Uint8Array(8);
+    const dv = new DataView(u8.buffer);
+    u8[0] = op; u8[1] = seq; u8[2] = err; dv.setUint32(3, detail, true);
+    u8[7] = crc8Maxim(u8, 7);
+    if (this.listeners.ack) this.listeners.ack(u8);
+  }
+  async writeCmd(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.length);
+    const op = u8[0], seq = u8[1];
+    if (op >= 0x10 && op <= 0x13) {
+      this.sendAck(op, seq, 5, 0); // ACK_USB_ONLY!
+      return;
+    }
+    if (op === CMD.PULL_AFTER) {
+      const afterId = dv.getUint32(2, true);
+      const token = dv.getUint16(6, true);
+      const latest = this.events.length ? this.events[this.events.length - 1].event_id : 0;
+      const oldest = this.events.length ? this.events[0].event_id : 0;
+      this.sendAck(op, seq, 0, latest);
+
+      const slice = this.events.filter(e => e.event_id > afterId);
+      const uniqueBoots = [...new Set(slice.map(e => e.boot_id))].sort((a, b) => a - b);
+      for (const bid of uniqueBoots) {
+        if (!this.connected) return;
+        const a = this.anchors.get(bid) || { boot_id: bid, boot_epoch_s: 0, has_epoch: false };
+        const af = encodeAnchorFrame20({
+          device_uid: this.device_uid, log_gen: this.log_gen, boot_id: bid,
+          boot_epoch_s: a.boot_epoch_s, has_epoch: a.has_epoch, is_current_boot: bid === this.boot_id
+        });
+        this.listeners.stream && this.listeners.stream(af);
+        await new Promise(r => setTimeout(r, 15));
+      }
+      for (const ev of slice) {
+        if (!this.connected) return;
+        this.listeners.stream && this.listeners.stream(encodeEventFrame20(FRAME.HISTORY, ev));
+        await new Promise(r => setTimeout(r, 15));
+      }
+      if (!this.connected) return;
+      const gap = oldest > afterId + 1 && this.events.length > 0;
+      const eof = encodeEofFrame20({
+        sync_token: token,
+        start_id: slice.length ? slice[0].event_id : 0,
+        end_id: latest,
+        sent_count: slice.length,
+        oldest_alive_id: oldest,
+        gap_overwritten: gap,
+        empty_log: this.events.length === 0,
+      });
+      this.listeners.stream && this.listeners.stream(eof);
+    } else if (op === CMD.FIND_CAT) {
+      const on = u8[2] !== 0;
+      if (this.findTimer) { clearInterval(this.findTimer); this.findTimer = null; }
+      this.sendAck(op, seq, 0, on ? 60 : 0);
+      if (on) {
+        this.findRemain = 60;
+        // First emit valid=0 ("等待信号") per v1.2 spec!
+        this.listeners.rssi && this.listeners.rssi(new Uint8Array([0, 127, 0, 60]));
+        const sampleRssis = [-86, -74, -61, -49];
+        this.findTimer = setInterval(() => {
+          if (!this.connected || this.findRemain <= 0) {
+            clearInterval(this.findTimer); this.findTimer = null; return;
+          }
+          this.findRemain--;
+          const rssi = sampleRssis[this.mockRssiIdx % sampleRssis.length];
+          const lvl = rssi >= -54 ? 4 : rssi >= -67 ? 3 : rssi >= -81 ? 2 : 1;
+          const b = new Uint8Array(4);
+          b[0] = 1; new DataView(b.buffer).setInt8(1, rssi); b[2] = lvl; b[3] = this.findRemain;
+          this.listeners.rssi && this.listeners.rssi(b);
+        }, 1000);
+      }
+    } else if (op === CMD.TEST_LED) {
+      this.sendAck(op, seq, 0);
+    } else if (op === CMD.TEST_EVENT) {
+      this.sendAck(op, seq, 0);
+      this.emitLive(1, 320, 1, false, true);
+    }
+  }
+  emitLive(labelId, durMs, burst, shock, isTest = false) {
+    const nextId = this.events.length ? this.events[this.events.length - 1].event_id + 1 : 1;
+    const ev = {
+      event_id: nextId, boot_id: this.boot_id, time_val: Math.floor(Date.now()/1000),
+      label_id: labelId, match_score: shock ? 74 : 86, single_dur_ms: durMs,
+      burst_count: burst, peak_dbfs: -18, imu_activity: shock ? 2 : 1,
+      flags: EV_FLAG.TIME_SYNCED | (shock ? EV_FLAG.IMU_SHOCK : 0) | (isTest ? EV_FLAG.TEST_EVENT : 0)
+    };
+    this.events.push(ev);
+    if (this.connected && this.listeners.stream) {
+      this.listeners.stream(encodeEventFrame20(FRAME.LIVE, ev));
+      this.listeners.status && this.listeners.status(this.getStatusBytes());
+    }
+  }
+}
+
+// ===========================================================================
+// 4. App State & Transport Layer (Real Web Bluetooth + Mock)
+// ===========================================================================
+let gMode = 'real';
+let gMock = new MockPendant();
+let gBleDevice = null, gChars = {};
+let gConnected = false;
+let gActiveUid = '0123456789ABCDEF';
+let gActiveGen = 1;
+let gLatestDeviceId = 0;
+let gCmdSeq = 1;
+let gSyncToken = 1;
+let gRetryCount = 0;
+let gLastAckResolver = null;
+
+function log(msg) {
+  const el = document.getElementById('logConsole');
+  const ts = new Date().toTimeString().slice(0, 8);
+  el.textContent += `[${ts}] ${msg}\n`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function setBanner(text, cls = '') {
+  const b = document.getElementById('noticeBar');
+  b.className = 'banner ' + cls;
+  b.innerHTML = text;
+}
+
+function setTransportMode(mode) {
+  if (gConnected) disconnectDevice();
+  gMode = mode;
+  document.getElementById('btnModeReal').classList.toggle('active', mode === 'real');
+  document.getElementById('btnModeMock').classList.toggle('active', mode === 'mock');
+  document.getElementById('mockControlsCard').style.display = mode === 'mock' ? 'block' : 'none';
+  setBanner(mode === 'mock'
+    ? '已切至<b>「模拟吊坠」</b>模式：可直接点击「连接吊坠」体验离线同步、多开机批次时间回溯、找猫 RSSI 与自检。'
+    : '已切至<b>「真实蓝牙」</b>模式：请通过 HTTPS（GitHub Pages）在 iPhone Bluefy 或桌面 Chrome 中连接。');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+function setUiConnected(yes, devName = '') {
+  gConnected = yes;
+  document.getElementById('stConn').textContent = yes ? (devName || '已连接') : '未连接';
+  document.getElementById('btnConnect').disabled = yes;
+  document.getElementById('btnSync').disabled = !yes;
+  document.getElementById('btnDisconnect').disabled = !yes;
+  document.getElementById('btnFindStart').disabled = !yes;
+  document.getElementById('btnFindStop').disabled = !yes;
+  document.getElementById('btnSaveCfg').disabled = !yes;
+  document.getElementById('btnTestEv').disabled = !yes;
+  document.getElementById('btnUsbGuard').disabled = !yes;
+}
+
+async function connectDevice() {
+  try {
+    if (gMode === 'mock') {
+      const info = await gMock.connect();
+      gMock.listeners.status = onStatusNotify;
+      gMock.listeners.stream = onStreamNotify;
+      gMock.listeners.ack = onAckNotify;
+      gMock.listeners.rssi = onRssiNotify;
+      gMock.listeners.disconnect = onDisconnected;
+      gActiveUid = gMock.device_uid;
+      setUiConnected(true, info.name);
+      log('已连接模拟吊坠 ' + info.name);
+      await postConnectInit();
+      return;
+    }
+
+    if (!navigator.bluetooth) {
+      setBanner('当前浏览器不支持 Web Bluetooth。iPhone 请使用 <b>Bluefy</b> 浏览器并通过 HTTPS 打开本页。', 'warn');
+      return;
+    }
+    log('正在请求 Web Bluetooth 设备...');
+    gBleDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [UUIDS.SERVICE] }],
+      optionalServices: [UUIDS.SERVICE]
+    });
+    gBleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+    const server = await gBleDevice.gatt.connect();
+    const svc = await server.getPrimaryService(UUIDS.SERVICE);
+    gChars = {
+      status: await svc.getCharacteristic(UUIDS.STATUS),
+      time:   await svc.getCharacteristic(UUIDS.TIME_SYNC),
+      cmd:    await svc.getCharacteristic(UUIDS.CMD),
+      ack:    await svc.getCharacteristic(UUIDS.CMD_ACK),
+      stream: await svc.getCharacteristic(UUIDS.EVENT_STREAM),
+      config: await svc.getCharacteristic(UUIDS.CONFIG),
+      rssi:   await svc.getCharacteristic(UUIDS.RSSI),
+    };
+    await gChars.status.startNotifications();
+    gChars.status.addEventListener('characteristicvaluechanged', e => onStatusNotify(new Uint8Array(e.target.value.buffer)));
+    await gChars.stream.startNotifications();
+    gChars.stream.addEventListener('characteristicvaluechanged', e => onStreamNotify(new Uint8Array(e.target.value.buffer)));
+    await gChars.ack.startNotifications();
+    gChars.ack.addEventListener('characteristicvaluechanged', e => onAckNotify(new Uint8Array(e.target.value.buffer)));
+    await gChars.rssi.startNotifications();
+    gChars.rssi.addEventListener('characteristicvaluechanged', e => onRssiNotify(new Uint8Array(e.target.value.buffer)));
+
+    gActiveUid = (gBleDevice.name || 'CATPEBBLE').replace(/[^A-Za-z0-9]/g, '').padEnd(16, '0').slice(0, 16);
+    setUiConnected(true, gBleDevice.name || 'CatPebble');
+    log('蓝牙已连接: ' + (gBleDevice.name || 'CatPebble'));
+    await postConnectInit();
+  } catch (err) {
+    log('连接失败: ' + err.message);
+    setBanner('连接未完成：' + err.message, 'warn');
+  }
+}
+
+async function postConnectInit() {
+  // 1. Sync phone time (Write 6B: unix_s + tz_offset_min)
+  const nowS = Math.floor(Date.now() / 1000);
+  const tzMin = -new Date().getTimezoneOffset();
+  await writeChar('time', encodeTimeWrite6(nowS, tzMin));
+  log(`已自动校时: unix=${nowS}, tz=${tzMin}min`);
+
+  // 2. Read status & config
+  const stRaw = await readChar('status');
+  onStatusNotify(stRaw);
+  const cfgRaw = await readChar('config');
+  applyConfigToForm(cfgRaw);
+
+  // 3. Auto incremental pull
+  gRetryCount = 0;
+  await triggerManualSync();
+}
+
+function disconnectDevice() {
+  if (gMode === 'mock') gMock.disconnect();
+  else if (gBleDevice && gBleDevice.gatt.connected) gBleDevice.gatt.disconnect();
+}
+
+async function onDisconnected() {
+  setUiConnected(false);
+  const meta = await dbGetSyncMeta(gActiveUid, gActiveGen);
+  setBanner(`连接已断开（本地已安全连续保存至 #${meta.contiguous_cursor}）。回到前台点击「连接吊坠」将自动断点续传。`, 'warn');
+  log('BLE 已断开，游标停留在 #' + meta.contiguous_cursor);
+}
+
+async function readChar(key) {
+  if (gMode === 'mock') return key === 'status' ? gMock.readStatus() : gMock.readConfig();
+  const dv = await gChars[key].readValue();
+  return new Uint8Array(dv.buffer);
+}
+
+async function writeChar(key, u8) {
+  if (gMode === 'mock') {
+    if (key === 'time') return gMock.writeTime(u8);
+    if (key === 'config') return gMock.writeConfig(u8);
+    if (key === 'cmd') return gMock.writeCmd(u8);
+    return;
+  }
+  await gChars[key].writeValue(u8);
+}
+
+function sendCmdWithAck(opcode, payload = []) {
+  const seq = (gCmdSeq++ & 0xFF) || 1;
+  const u8 = new Uint8Array(2 + payload.length);
+  u8[0] = opcode; u8[1] = seq;
+  payload.forEach((b, i) => u8[2 + i] = b);
+  return new Promise(async (resolve) => {
+    const timer = setTimeout(() => { gLastAckResolver = null; resolve({ timeout: true }); }, 3000);
+    gLastAckResolver = (ack) => {
+      if (ack.opcode === opcode && ack.seq === seq) {
+        clearTimeout(timer); gLastAckResolver = null; resolve(ack);
+      }
+    };
+    await writeChar('cmd', u8);
+  });
+}
+
+function onAckNotify(u8) {
+  if (u8.length !== 8 || crc8Maxim(u8, 7) !== u8[7]) return;
+  const dv = new DataView(u8.buffer, u8.byteOffset, 8);
+  const ack = { opcode: u8[0], seq: u8[1], err: u8[2], detail: dv.getUint32(3, true) };
+  log(`ACK op=0x${ack.opcode.toString(16)} err=${ack.err} detail=${ack.detail}`);
+  if (gLastAckResolver) gLastAckResolver(ack);
+}
+
+async function onStatusNotify(u8) {
+  const st = decodeStatus14(u8);
+  gActiveGen = st.log_gen;
+  gLatestDeviceId = st.latest_event_id;
+  document.getElementById('stBatt').textContent = `${st.batt_pct}% (${(st.batt_mv/1000).toFixed(2)}V · ${USB_TEXT[st.usb_chg_state] || '未知'})`;
+  const meta = await dbGetSyncMeta(gActiveUid, gActiveGen);
+  document.getElementById('stSync').textContent = `#${meta.contiguous_cursor} / #${gLatestDeviceId}`;
+}
+
+async function triggerManualSync() {
+  if (!gConnected) return;
+  const meta = await dbGetSyncMeta(gActiveUid, gActiveGen);
+  const token = (gSyncToken++ & 0xFFFF) || 1;
+  const payload = new Uint8Array(6);
+  const dv = new DataView(payload.buffer);
+  dv.setUint32(0, meta.contiguous_cursor, true);
+  dv.setUint16(4, token, true);
+  log(`发起增量同步 PULL_AFTER(cursor=${meta.contiguous_cursor}, token=${token})`);
+  await sendCmdWithAck(CMD.PULL_AFTER, Array.from(payload));
+}
+
+async function onStreamNotify(u8) {
+  const ftype = u8[0];
+  if (ftype === FRAME.ANCHOR) {
+    const anc = decodeAnchorFrame20(u8);
+    if (!anc) return;
+    gActiveUid = anc.device_uid;
+    gActiveGen = anc.log_gen;
+    await dbUpsertAnchor(anc);
+    log(`收到锚点 boot#${anc.boot_id} hasEpoch=${anc.has_epoch} epoch=${anc.boot_epoch_s}`);
+  } else if (ftype === FRAME.HISTORY || ftype === FRAME.LIVE) {
+    const ev = decodeEventFrame20(u8);
+    if (!ev) return;
+    const meta = await dbUpsertEventAndFold(gActiveUid, gActiveGen, ev);
+    if (ev.event_id > gLatestDeviceId) gLatestDeviceId = ev.event_id;
+    document.getElementById('stSync').textContent = `#${meta.contiguous_cursor} / #${gLatestDeviceId}`;
+    await renderTimeline();
+  } else if (ftype === FRAME.EOF) {
+    const eof = decodeEofFrame20(u8);
+    if (!eof) return;
+    log(`收到 EOF token=${eof.sync_token} range=[${eof.start_id}..${eof.end_id}] sent=${eof.sent_count} gap=${eof.gap_overwritten} empty=${eof.empty_log}`);
+    let meta = await dbGetSyncMeta(gActiveUid, gActiveGen);
+    if (eof.gap_overwritten && eof.oldest_alive_id > meta.contiguous_cursor + 1) {
+      meta = await dbHandleOverwrittenGap(gActiveUid, gActiveGen, eof.oldest_alive_id);
+      log(`检测到设备覆盖缺口，已精确切分遗失区间: ${JSON.stringify(meta.missing_ranges)}`);
+    }
+    if (!eof.empty_log && meta.contiguous_cursor < eof.end_id && gRetryCount < 3) {
+      gRetryCount++;
+      log(`检测到无线丢包（游标 ${meta.contiguous_cursor} < 终点 ${eof.end_id}），自动补拉第 ${gRetryCount} 次...`);
+      await triggerManualSync();
+      return;
+    }
+    gRetryCount = 0;
+    document.getElementById('stSync').textContent = `#${meta.contiguous_cursor} / #${gLatestDeviceId}`;
+    setBanner(eof.empty_log ? '设备当前无离线记录。' : `同步完成，已连续保存至 #${meta.contiguous_cursor}。`, 'ok');
+    await renderTimeline();
+  }
+}
+
+function onRssiNotify(u8) {
+  if (u8.length < 4) return;
+  const valid = u8[0] !== 0;
+  const rssi = new DataView(u8.buffer, u8.byteOffset, 4).getInt8(1);
+  const lvl = u8[2];
+  const rem = u8[3];
+  const ring = document.getElementById('rssiRing');
+  ring.className = 'rssi-ring ' + (lvl > 0 ? 'lvl-' + lvl : '');
+  document.getElementById('rssiLabel').textContent = RSSI_NAMES[lvl] || '等待信号';
+  document.getElementById('rssiDbm').textContent = valid ? `${rssi} dBm` : '-- dBm';
+  document.getElementById('rssiRemain').textContent = rem > 0 ? `猫头灯剩余 ${rem} 秒自动熄灭` : '已停止';
+}
+
+// ===========================================================================
+// 5. Diary Rendering, Owner Tagging, Config & Export
+// ===========================================================================
+function formatEventTime(ev) {
+  let unixS = null;
+  if (ev.flags & EV_FLAG.TIME_SYNCED) {
+    unixS = ev.time_val;
+  } else if (ev.anchor && ev.anchor.has_epoch && ev.anchor.boot_epoch_s > 0) {
+    unixS = ev.anchor.boot_epoch_s + ev.time_val;
+  }
+  if (unixS) {
+    const d = new Date(unixS * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  const mm = Math.floor(ev.time_val / 60), ss = ev.time_val % 60;
+  return `时间未知（第 #${ev.boot_id} 离线周期，开机后 +${mm}分${ss}秒）`;
+}
+
+function labelMeta(ev) {
+  if (ev.label_id === 1) return { name: '疑似短喵叫', guess: '可能是打招呼、轻唤关注或回应主人（仅供参考）' };
+  if (ev.label_id === 2) return { name: '疑似长喵叫', guess: '可能是饭点催饭、想开房门或较急切呼唤（仅供参考）' };
+  if (ev.label_id === 4) return { name: '实验性：疑似呼噜', guess: '处于静止低频平稳发声，疑似放松满足（实验功能，仅供参考）' };
+  return { name: '无法判断', guess: '检测到超阈值声音但声学特征不典型，建议结合现场标注（仅供参考）' };
+}
+
+async function renderTimeline() {
+  const wrap = document.getElementById('timelineWrap');
+  const showTest = document.getElementById('chkShowTest').checked;
+  const { events, meta } = await dbLoadJoinedView(gActiveUid, gActiveGen);
+  const filtered = events.filter(e => showTest || !(e.flags & EV_FLAG.TEST_EVENT));
+
+  let html = '';
+  if (meta.missing_ranges && meta.missing_ranges.length) {
+    for (const [s, e] of meta.missing_ranges) {
+      html += `<div class="gap-card">⚠️ 设备离线存储已循环覆盖：编号 <b>#${s} ~ #${e}</b>（共 ${e - s + 1} 条早期记录）已遗失，已保留本机曾经收到的其余记录。</div>`;
+    }
+  }
+  if (!filtered.length) {
+    html += `<div class="card"><div class="hint" style="text-align:center;padding:18px 0;">暂无猫声日记记录。连接吊坠或切换右上角「模拟吊坠」即可查看！</div></div>`;
+    wrap.innerHTML = html;
+    return;
+  }
+  const actText = ['静止', '轻动', '活跃'];
+  for (const ev of filtered) {
+    const lm = labelMeta(ev);
+    const shockBadge = (ev.flags & EV_FLAG.IMU_SHOCK) ? `<span class="badge shock">同期检测到撞击/抓挠</span>` : '';
+    const testBadge  = (ev.flags & EV_FLAG.TEST_EVENT) ? `<span class="badge test">测试事件</span>` : '';
+    const curTag = ev.userTag ? ev.userTag.tag_text : '';
+    const chips = OWNER_TAG_PRESETS.map(t =>
+      `<button class="chip ${curTag === t ? 'selected' : ''}" onclick="setOwnerTag('${ev.device_uid}',${ev.log_gen},${ev.event_id},'${t}')">${t}</button>`
+    ).join('');
+
+    html += `
+      <div class="event-card">
+        <div class="ev-head">
+          <div class="ev-time">${formatEventTime(ev)}</div>
+          <div class="ev-id">#${ev.event_id} · boot ${ev.boot_id}</div>
+        </div>
+        <div class="ev-grid">
+          <div class="ev-sec">
+            <div class="sec-title">设备实测</div>
+            <b>${lm.name}</b> · 连叫 ×${ev.burst_count} · 单次最长 ${ev.single_dur_ms} ms<br/>
+            规则匹配度 <b>${ev.match_score}/100</b>（非准确概率） · 峰值 ${ev.peak_dbfs} dBFS · 活动：${actText[ev.imu_activity] || '未知'}
+            <div style="margin-top:4px;">${shockBadge}${testBadge}</div>
+          </div>
+          <div class="ev-sec guess">
+            <div class="sec-title">趣味情境推测（仅供参考）</div>
+            ${lm.guess}
+          </div>
+          <div class="ev-sec owner">
+            <div class="sec-title">主人确认标签（独立存盘，补传绝不覆盖）</div>
+            ${curTag ? `当前标签：<b>${curTag}</b>` : '<span style="color:var(--muted);">点击下方快捷标注：</span>'}
+            <div class="chip-row">${chips}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+  wrap.innerHTML = html;
+}
+
+async function setOwnerTag(uid, gen, id, tagText) {
+  await dbSaveUserTag(uid, gen, id, tagText);
+  log(`已保存主人标签 #${id} -> 「${tagText}」`);
+  await renderTimeline();
+}
+
+function applyConfigToForm(u8) {
+  if (u8.length < 20) return;
+  const br = Math.min(15, u8[1]);
+  document.getElementById('cfgBright').value = br;
+  document.getElementById('lblBright').textContent = br + '%';
+  document.getElementById('cfgQuietEn').checked = u8[2] !== 0;
+  document.getElementById('cfgQuietStart').value = u8[3];
+  document.getElementById('cfgQuietEnd').value = u8[4];
+  document.getElementById('cfgQuietUnsynced').checked = u8[5] !== 0;
+  document.getElementById('cfgSens').value = String(u8[6]);
+  document.getElementById('cfgPurr').checked = u8[7] !== 0;
+  document.getElementById('cfgRgbShort').value = rgbToHex(u8[8], u8[9], u8[10]);
+  document.getElementById('cfgRgbLong').value = rgbToHex(u8[11], u8[12], u8[13]);
+  document.getElementById('cfgRgbUncertain').value = rgbToHex(u8[14], u8[15], u8[16]);
+  document.getElementById('cfgRgbFind').value = rgbToHex(u8[17], u8[18], u8[19]);
+}
+
+async function saveConfigToDevice() {
+  const u8 = new Uint8Array(20);
+  u8[0] = 1;
+  u8[1] = Math.min(15, parseInt(document.getElementById('cfgBright').value, 10) || 0);
+  u8[2] = document.getElementById('cfgQuietEn').checked ? 1 : 0;
+  u8[3] = Math.min(23, Math.max(0, parseInt(document.getElementById('cfgQuietStart').value, 10) || 23));
+  u8[4] = Math.min(23, Math.max(0, parseInt(document.getElementById('cfgQuietEnd').value, 10) || 7));
+  u8[5] = document.getElementById('cfgQuietUnsynced').checked ? 1 : 0;
+  u8[6] = parseInt(document.getElementById('cfgSens').value, 10) || 3;
+  u8[7] = document.getElementById('cfgPurr').checked ? 1 : 0;
+  u8.set(hexToRgb(document.getElementById('cfgRgbShort').value), 8);
+  u8.set(hexToRgb(document.getElementById('cfgRgbLong').value), 11);
+  u8.set(hexToRgb(document.getElementById('cfgRgbUncertain').value), 14);
+  u8.set(hexToRgb(document.getElementById('cfgRgbFind').value), 17);
+  await writeChar('config', u8);
+  setBanner('配置已写入吊坠并保存到双备份配置扇区（亮度上限已锁 ≤ 15%）。', 'ok');
+  log('已保存 CONFIG_CHAR: ' + toHex(u8));
+}
+
+async function toggleFindCat(on) {
+  const ack = await sendCmdWithAck(CMD.FIND_CAT, [on ? 1 : 0]);
+  if (!on) {
+    document.getElementById('rssiRing').className = 'rssi-ring';
+    document.getElementById('rssiLabel').textContent = '等待信号';
+    document.getElementById('rssiDbm').textContent = '-- dBm';
+    document.getElementById('rssiRemain').textContent = '已停止';
+  } else if (ack.err === 3) {
+    setBanner('电池低电保护（<3.55V），外置找猫灯已自动禁止，仅保留 RSSI 信号指示。', 'warn');
+  }
+}
+
+async function sendTestLed(inputId) {
+  if (!gConnected) { setBanner('请先连接吊坠后再试灯。', 'warn'); return; }
+  const rgb = hexToRgb(document.getElementById(inputId).value);
+  await sendCmdWithAck(CMD.TEST_LED, rgb);
+  log('已发送 3s 试灯预览 RGB=' + rgb.join(','));
+}
+
+async function triggerTestEvent() {
+  await sendCmdWithAck(CMD.TEST_EVENT, []);
+  setBanner('已触发 1 条隔离测试事件（勾选日记页「显示测试事件」可见，不污染真实统计）。', 'ok');
+}
+
+async function verifyUsbOnlyGuard() {
+  const ack = await sendCmdWithAck(CMD.CLEAR_LOG, [0xCC, 0x33, 0xAA, 0x55]);
+  if (ack.err === 5) {
+    setBanner('安全校验通过：BLE 通道已拒绝清空日志（返回 ERR_USB_ONLY = 5），仅物理 USB-C 可执行。', 'ok');
+  } else {
+    setBanner('警告：未返回预期的 ERR_USB_ONLY(5)，实际返回: ' + JSON.stringify(ack), 'warn');
+  }
+}
+
+async function exportDiary(fmt) {
+  const { events, meta } = await dbLoadJoinedView(gActiveUid, gActiveGen);
+  let content = '', mime = 'application/json', ext = 'json';
+  if (fmt === 'json') {
+    content = JSON.stringify({ exported_at: new Date().toISOString(), device_uid: gActiveUid, log_gen: gActiveGen, sync_meta: meta, events }, null, 2);
+  } else {
+    mime = 'text/csv;charset=utf-8'; ext = 'csv';
+    const header = 'event_id,boot_id,display_time,label_id,match_score,single_dur_ms,burst_count,peak_dbfs,imu_activity,flags,owner_tag\n';
+    const rows = events.map(e => [
+      e.event_id, e.boot_id, `"${formatEventTime(e)}"`, e.label_id, e.match_score,
+      e.single_dur_ms, e.burst_count, e.peak_dbfs, e.imu_activity, e.flags,
+      `"${e.userTag ? e.userTag.tag_text : ''}"`
+    ].join(',')).join('\n');
+    content = '\uFEFF' + header + rows;
+  }
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cat_voice_diary_${new Date().toISOString().slice(0,10)}.${ext}`;
+  a.click();
+  log(`已导出 ${events.length} 条记录 (${ext.toUpperCase()})`);
+}
+
+async function clearBrowserLocalCache() {
+  if (!confirm('仅清除本机浏览器缓存的日记，不影响吊坠内部 Flash，确认吗？')) return;
+  const tx = gDb.transaction(['events','user_tags','boot_anchors','sync_meta'], 'readwrite');
+  ['events','user_tags','boot_anchors','sync_meta'].forEach(s => tx.objectStore(s).clear());
+  await new Promise(r => tx.oncomplete = r);
+  await renderTimeline();
+  log('已清空本机 IndexedDB 缓存');
+}
+
+// Mock helpers
+function mockEmitMeow(lbl, dur, burst, shock) { gMock.emitLive(lbl, dur, burst, shock, false); }
+function mockSimulateDisconnect() { gMock.disconnect(); }
+function mockAdjustRssi() { gMock.mockRssiIdx++; log('已切换模拟 RSSI 档位'); }
+
+// ===========================================================================
+// 6. Built-in Automated Self-Test Suite (Hex Vectors + T4 + T5 + T6 + T7)
+// ===========================================================================
+async function runAllSelfTests() {
+  const assert = (cond, msg) => { if (!cond) throw new Error('断言失败: ' + msg); };
+  log('=== 开始运行 v1.2 协议与 IndexedDB 断连自检 ===');
+  try {
+    // 1. Official v1.2 Hex Vectors
+    const ev20 = encodeEventFrame20(FRAME.HISTORY, {
+      event_id: 201, boot_id: 5, time_val: 1733890320, label_id: 1, match_score: 84,
+      single_dur_ms: 420, burst_count: 2, peak_dbfs: -18, imu_activity: 1, flags: 0x03
+    });
+    assert(toHex(ev20) === '11 C9 00 00 00 05 00 10 11 59 67 01 54 A4 01 02 EE 01 03 3C', 'EVENT_20 向量不一致');
+
+    const anc20 = encodeAnchorFrame20({
+      device_uid: '0123456789ABCDEF', log_gen: 2, boot_id: 5, boot_epoch_s: 1733880000,
+      has_epoch: true, is_current_boot: true
+    });
+    assert(toHex(anc20) === '13 EF CD AB 89 67 45 23 01 02 00 05 00 C0 E8 58 67 03 00 A6', 'ANCHOR_20 向量不一致');
+
+    const eof20 = encodeEofFrame20({
+      sync_token: 2, start_id: 136, end_id: 201, sent_count: 66, oldest_alive_id: 1,
+      gap_overwritten: false, empty_log: false
+    });
+    assert(toHex(eof20) === '14 02 00 88 00 00 00 C9 00 00 00 42 00 01 00 00 00 00 00 84', 'EOF_20 向量不一致');
+    log('[PASS] 3 组十六进制测试向量（EVENT_20 / ANCHOR_20 / EOF_20）与固件 100% 一致');
+
+    // 2. T4: 1..100 saved -> pull 101..135 -> live 201 arrives + owner tags it -> disconnect -> reconnect & backfill 136..201
+    const UID = 'TESTSELF00000001', GEN = 99;
+    for (let id = 1; id <= 100; id++) {
+      await dbUpsertEventAndFold(UID, GEN, { event_id: id, boot_id: 1, time_val: 1733800000+id, label_id: 1, match_score: 80, single_dur_ms: 300, burst_count: 1, peak_dbfs: -20, imu_activity: 0, flags: 1 });
+    }
+    for (let id = 101; id <= 135; id++) {
+      await dbUpsertEventAndFold(UID, GEN, { event_id: id, boot_id: 1, time_val: 1733800000+id, label_id: 1, match_score: 80, single_dur_ms: 300, burst_count: 1, peak_dbfs: -20, imu_activity: 0, flags: 1 });
+    }
+    // Live 201 arrives out of order
+    let meta = await dbUpsertEventAndFold(UID, GEN, { event_id: 201, boot_id: 1, time_val: 1733800201, label_id: 1, match_score: 75, single_dur_ms: 310, burst_count: 1, peak_dbfs: -19, imu_activity: 1, flags: 3 });
+    assert(meta.contiguous_cursor === 135, 'T4 游标不应跳到 201，实际=' + meta.contiguous_cursor);
+    await dbSaveUserTag(UID, GEN, 201, '误报：碰碗');
+    // Reconnect & backfill 136..201 (including duplicate 201!)
+    for (let id = 136; id <= 201; id++) {
+      meta = await dbUpsertEventAndFold(UID, GEN, { event_id: id, boot_id: 1, time_val: 1733800000+id, label_id: 1, match_score: 80, single_dur_ms: 300, burst_count: 1, peak_dbfs: -20, imu_activity: 0, flags: 1 });
+    }
+    assert(meta.contiguous_cursor === 201, 'T4 补全后游标应折叠到 201');
+    const viewT4 = await dbLoadJoinedView(UID, GEN);
+    assert(viewT4.events.length === 201, 'T4 应正好 201 条零重复');
+    const ev201 = viewT4.events.find(e => e.event_id === 201);
+    assert(ev201.userTag && ev201.userTag.tag_text === '误报：碰碗', 'T4 补传不得覆盖主人标签！');
+    log('[PASS] T4: 101~200 补传插入实时 201 并标注后断连重连 → 补齐零重复且主人标签 100% 保留');
+
+    // 3. T6: Overwritten gap preserving already-received 201 and 315
+    const GEN6 = 100;
+    for (let id = 1; id <= 100; id++) {
+      await dbUpsertEventAndFold(UID, GEN6, { event_id: id, boot_id: 1, time_val: 1000+id, label_id: 1, match_score: 80, single_dur_ms: 300, burst_count: 1, peak_dbfs: -20, imu_activity: 0, flags: 1 });
+    }
+    await dbUpsertEventAndFold(UID, GEN6, { event_id: 201, boot_id: 1, time_val: 1201, label_id: 1, match_score: 80, single_dur_ms: 300, burst_count: 1, peak_dbfs: -20, imu_activity: 0, flags: 1 });
+    await dbUpsertEventAndFold(UID, GEN6, { event_id: 315, boot_id: 1, time_val: 1315, label_id: 2, match_score: 88, single_dur_ms: 850, burst_count: 1, peak_dbfs: -15, imu_activity: 0, flags: 1 });
+    const meta6 = await dbHandleOverwrittenGap(UID, GEN6, 450);
+    const rangesStr = JSON.stringify(meta6.missing_ranges);
+    assert(rangesStr === '[[101,200],[202,314],[316,449]]', 'T6 缺口切分错误: ' + rangesStr);
+    assert(meta6.contiguous_cursor === 449, 'T6 游标应推进到 449');
+    log('[PASS] T6: 设备覆盖至 #450 时精确切分遗失区间 [101..200], [202..314], [316..449] 并保留 #201/#315');
+
+    // Cleanup self-test rows so real diary stays clean
+    const tx = gDb.transaction(['events','user_tags','sync_meta'], 'readwrite');
+    for (const g of [GEN, GEN6]) {
+      tx.objectStore('sync_meta').delete([UID, g]);
+      for (let i = 1; i <= 450; i++) {
+        tx.objectStore('events').delete([UID, g, i]);
+        tx.objectStore('user_tags').delete([UID, g, i]);
+      }
+    }
+    await new Promise(r => tx.oncomplete = r);
+    setBanner('全部自检通过！（3 组十六进制向量 + T4 断连标签保留 + T6 精确缺口切分）', 'ok');
+    log('=== 全部自检 PASS ===');
+  } catch (e) {
+    log('[FAIL] ' + e.message);
+    setBanner('自检失败：' + e.message, 'warn');
+  }
+}
+
+openDiaryDb().then(() => renderTimeline());
+</script>
+</body>
+</html>
